@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { redis, KEYS } from '../_lib/redis';
 import { isValidTransition, getTimestampFields, utcNow } from '../_lib/auth';
 import { unsealSession } from '../_lib/session';
+import { isAlertData } from '../alerts';
 
 const RESPONSE_TYPES = ['ACKNOWLEDGE', "I'M_COMING", 'CALLING_YOU_NOW', "I'VE_SEEN_THIS"] as const;
 
@@ -57,11 +58,13 @@ export default async function handler(req: Request): Promise<Response> {
 
     const { response, status, response_message } = validated.data;
 
-    const existing = await redis.get<any>(KEYS.ALERT(alertId));
+    const existingRaw = await redis.get<unknown>(KEYS.ALERT(alertId));
 
-    if (!existing) {
+    if (!isAlertData(existingRaw)) {
       return Response.json({ error: 'Alert not found' }, { status: 404 });
     }
+
+    const existing = existingRaw;
 
     if (!isValidTransition(existing.status, status)) {
       return Response.json(

@@ -11,19 +11,41 @@ if (!SESSION_SECRET || !ADMIN_USERNAME || !ADMIN_PASSWORD) {
   throw new Error('Missing SESSION_SECRET, ADMIN_USERNAME, or ADMIN_PASSWORD');
 }
 
+// Narrowed copies for safe use inside closures (module-level consts are
+// captured by functions, which invalidates control-flow narrowing).
+const sessionSecret: string = SESSION_SECRET;
+const adminUsername: string = ADMIN_USERNAME;
+const adminPassword: string = ADMIN_PASSWORD;
+
+export interface SessionData {
+  authenticated: boolean;
+  userId: string;
+  username?: string;
+  createdAt?: string;
+}
+
+function isValidSessionData(data: unknown): data is SessionData {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    return false;
+  }
+  const obj = data as Record<string, unknown>;
+  return typeof obj.authenticated === 'boolean'
+    && typeof obj.userId === 'string'
+    && obj.userId.length > 0;
+}
+
 export async function sealSession(session: Record<string, unknown>): Promise<string> {
-  return await sealData(session, { password: SESSION_SECRET, ttl: SESSION_DURATION_HOURS * 60 * 60 });
+  return await sealData(session, { password: sessionSecret, ttl: SESSION_DURATION_HOURS * 60 * 60 });
 }
 
 export async function unsealSession(token: string): Promise<Record<string, unknown> | null> {
   try {
-    const session = await unsealData(token, { password: SESSION_SECRET, ttl: SESSION_DURATION_HOURS * 60 * 60 });
-    if (!session || !session.authenticated) return null;
-    const userId = session.userId as string;
-    if (!userId) return null;
-    const exists = await redis.exists(KEYS.SESSION(userId));
+    const raw = await unsealData<unknown>(token, { password: sessionSecret, ttl: SESSION_DURATION_HOURS * 60 * 60 });
+    if (!isValidSessionData(raw)) return null;
+    const session: SessionData = raw;
+    const exists = await redis.exists(KEYS.SESSION(session.userId));
     if (exists !== 1) return null;
-    return session as Record<string, unknown>;
+    return session;
   } catch {
     return null;
   }
@@ -34,12 +56,12 @@ export async function storeSession(sessionId: string, sessionData: Record<string
 }
 
 export function verifyPassword(password: string): boolean {
-  const hash = sha256HMAC(SESSION_SECRET!, password);
-  return constantTimeCompare(hash, sha256HMAC(SESSION_SECRET!, ADMIN_PASSWORD!));
+  const hash = sha256HMAC(sessionSecret, password);
+  return constantTimeCompare(hash, sha256HMAC(sessionSecret, adminPassword));
 }
 
 export function isValidAdmin(username: string, password: string): boolean {
-  return constantTimeCompare(username, ADMIN_USERNAME!) && verifyPassword(password);
+  return constantTimeCompare(username, adminUsername) && verifyPassword(password);
 }
 
 export function getClientIp(req: Request): string {

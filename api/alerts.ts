@@ -8,6 +8,8 @@ if (!MOM_ACCESS_TOKEN) {
   throw new Error('Missing MOM_ACCESS_TOKEN');
 }
 
+const momAccessToken: string = MOM_ACCESS_TOKEN;
+
 const ALERT_TYPES = ['NEED_HELP', 'COME_HERE', 'CALL_ME', "I'M_OKAY"] as const;
 
 const sendAlertSchema = z.object({
@@ -17,6 +19,30 @@ const sendAlertSchema = z.object({
 });
 
 const MOM_TOKEN_HEADER = 'X-Mom-Token';
+
+export interface AlertData {
+  id: string;
+  type: string;
+  message: string;
+  status: string;
+  created_at: string;
+  acknowledged_at: string | null;
+  resolved_at: string | null;
+  response: string | null;
+  response_message: string | null;
+}
+
+export function isAlertData(data: unknown): data is AlertData {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    return false;
+  }
+  const a = data as Record<string, unknown>;
+  return typeof a.id === 'string'
+    && typeof a.type === 'string'
+    && typeof a.message === 'string'
+    && typeof a.status === 'string'
+    && typeof a.created_at === 'string';
+}
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method === 'POST') {
@@ -34,7 +60,7 @@ async function handleSendAlert(req: Request): Promise<Response> {
   try {
     const token = req.headers.get(MOM_TOKEN_HEADER) || '';
 
-    if (!constantTimeCompare(token, MOM_ACCESS_TOKEN!)) {
+    if (!constantTimeCompare(token, momAccessToken)) {
       return Response.json({ error: 'Unauthorized: invalid token' }, { status: 401 });
     }
 
@@ -118,9 +144,9 @@ async function handleSendAlert(req: Request): Promise<Response> {
 
     const alertsCount = await redis.zcard(KEYS.ALERTS_SET);
     if (alertsCount > MAX_ALERTS) {
-      const oldest = await redis.zrange(KEYS.ALERTS_SET, 0, 0);
+      const oldest = await redis.zrange<string[]>(KEYS.ALERTS_SET, 0, 0);
       if (oldest.length > 0) {
-        const oldestId = oldest[0] as string;
+        const oldestId = oldest[0];
         await redis.zrem(KEYS.ALERTS_SET, oldestId);
         await redis.del(KEYS.ALERT(oldestId));
         await redis.del(KEYS.EVENTS(oldestId));
@@ -160,23 +186,25 @@ async function handleGetHistory(req: Request): Promise<Response> {
     const limit = Math.min(parseInt(url.searchParams.get('limit') || '50', 10), 100);
     const filter = url.searchParams.get('filter') || 'all';
 
-    const alertIds = (await redis.zrange(KEYS.ALERTS_SET, 0, -1, { rev: true })) as string[];
+    const alertIds = await redis.zrange<string[]>(KEYS.ALERTS_SET, 0, -1, { rev: true });
 
-    const alerts = await Promise.all(
+    const alertResults = await Promise.all(
       alertIds.map(async (id) => {
-        const data = await redis.get<any>(KEYS.ALERT(id));
-        return data;
+        const data = await redis.get<unknown>(KEYS.ALERT(id));
+        return isAlertData(data) ? data : null;
       })
     );
 
-    let filtered = alerts.filter((a: any) => a);
+    const alerts = alertResults.filter((a): a is AlertData => isAlertData(a));
+
+    let filtered = [...alerts];
 
     if (filter === 'unacknowledged') {
-      filtered = filtered.filter((a: any) => a.status === 'PENDING');
+      filtered = filtered.filter((a) => a.status === 'PENDING');
     } else if (filter === 'acknowledged') {
-      filtered = filtered.filter((a: any) => a.status === 'ACKNOWLEDGED' || a.status === 'RESPONDING');
+      filtered = filtered.filter((a) => a.status === 'ACKNOWLEDGED' || a.status === 'RESPONDING');
     } else if (filter === 'resolved') {
-      filtered = filtered.filter((a: any) => a.status === 'RESOLVED');
+      filtered = filtered.filter((a) => a.status === 'RESOLVED');
     }
 
     const offset = (page - 1) * limit;
