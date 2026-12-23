@@ -34,7 +34,7 @@ async function handleSendAlert(req: Request): Promise<Response> {
   try {
     const token = req.headers.get(MOM_TOKEN_HEADER) || '';
 
-    if (!constantTimeCompare(token, MOM_ACCESS_TOKEN)) {
+    if (!constantTimeCompare(token, MOM_ACCESS_TOKEN!)) {
       return Response.json({ error: 'Unauthorized: invalid token' }, { status: 401 });
     }
 
@@ -120,9 +120,10 @@ async function handleSendAlert(req: Request): Promise<Response> {
     if (alertsCount > MAX_ALERTS) {
       const oldest = await redis.zrange(KEYS.ALERTS_SET, 0, 0);
       if (oldest.length > 0) {
-        await redis.zrem(KEYS.ALERTS_SET, oldest[0]);
-        await redis.del(KEYS.ALERT(oldest[0]));
-        await redis.del(KEYS.EVENTS(oldest[0]));
+        const oldestId = oldest[0] as string;
+        await redis.zrem(KEYS.ALERTS_SET, oldestId);
+        await redis.del(KEYS.ALERT(oldestId));
+        await redis.del(KEYS.EVENTS(oldestId));
       }
     }
 
@@ -159,7 +160,7 @@ async function handleGetHistory(req: Request): Promise<Response> {
     const limit = Math.min(parseInt(url.searchParams.get('limit') || '50', 10), 100);
     const filter = url.searchParams.get('filter') || 'all';
 
-    const alertIds = await redis.zrange(KEYS.ALERTS_SET, 0, -1, { rev: true });
+    const alertIds = (await redis.zrange(KEYS.ALERTS_SET, 0, -1, { rev: true })) as string[];
 
     const alerts = await Promise.all(
       alertIds.map(async (id) => {

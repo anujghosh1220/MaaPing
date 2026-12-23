@@ -23,7 +23,7 @@ export async function unsealSession(token: string): Promise<Record<string, unkno
     if (!userId) return null;
     const exists = await redis.exists(KEYS.SESSION(userId));
     if (exists !== 1) return null;
-    return session;
+    return session as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -34,12 +34,12 @@ export async function storeSession(sessionId: string, sessionData: Record<string
 }
 
 export function verifyPassword(password: string): boolean {
-  const hash = sha256HMAC(SESSION_SECRET, password);
-  return constantTimeCompare(hash, sha256HMAC(SESSION_SECRET, ADMIN_PASSWORD));
+  const hash = sha256HMAC(SESSION_SECRET!, password);
+  return constantTimeCompare(hash, sha256HMAC(SESSION_SECRET!, ADMIN_PASSWORD!));
 }
 
 export function isValidAdmin(username: string, password: string): boolean {
-  return constantTimeCompare(username, ADMIN_USERNAME) && verifyPassword(password);
+  return constantTimeCompare(username, ADMIN_USERNAME!) && verifyPassword(password);
 }
 
 export function getClientIp(req: Request): string {
