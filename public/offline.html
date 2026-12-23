@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You are offline - MaaPing</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f7f5f0; color: #0f172a; margin: 0; padding: 20px; text-align: center; }
+    .container { max-width: 400px; margin: 0 auto; padding: 40px 20px; }
+    .icon { font-size: 48px; margin-bottom: 16px; }
+    h1 { font-size: 24px; margin-bottom: 8px; }
+    p { color: #6b7280; line-height: 1.5; }
+    .retry { margin-top: 24px; padding: 12px 24px; background: #0f766e; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="icon">📴</div>
+    <h1>You are offline</h1>
+    <p>MaaPing cannot connect to the server. Please check your internet connection.</p>
+    <p>If this is an emergency, please call Anuj directly.</p>
+    <button class="retry" onclick="location.reload()">Try Again</button>
+  </div>
+</body>
+</html>
