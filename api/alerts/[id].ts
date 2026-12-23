@@ -50,7 +50,7 @@ export default async function handler(req: Request): Promise<Response> {
 
     if (!validated.success) {
       return Response.json(
-        { error: validated.error.errors[0]?.message || 'Invalid input' },
+        { error: validated.error.issues[0]?.message || 'Invalid input' },
         { status: 400 }
       );
     }

@@ -70,7 +70,7 @@ async function handleSendAlert(req: Request): Promise<Response> {
 
     if (!validated.success) {
       return Response.json(
-        { error: validated.error.errors[0]?.message || 'Invalid input' },
+        { error: validated.error.issues[0]?.message || 'Invalid input' },
         { status: 400 }
       );
     }
@@ -159,7 +159,7 @@ async function handleGetHistory(req: Request): Promise<Response> {
     const limit = Math.min(parseInt(url.searchParams.get('limit') || '50', 10), 100);
     const filter = url.searchParams.get('filter') || 'all';
 
-    const alertIds = await redis.zrevrange(KEYS.ALERTS_SET, 0, -1);
+    const alertIds = await redis.zrange(KEYS.ALERTS_SET, 0, -1, { rev: true });
 
     const alerts = await Promise.all(
       alertIds.map(async (id) => {

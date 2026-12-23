@@ -17,7 +17,10 @@ export default async function handler(req: Request): Promise<Response> {
     }
   }
 
-  const cookieHeader = `maaping_session=; HttpOnly; ${process.env.NODE_ENV === 'production' ? 'Secure;' : ''} SameSite=Strict; Path=/; Max-Age=0`;
+  const cookieParts = ['HttpOnly'];
+    if (process.env.NODE_ENV === 'production') cookieParts.push('Secure');
+    cookieParts.push('SameSite=Strict', 'Path=/', 'Max-Age=0');
+    const cookieHeader = `maaping_session=; ${cookieParts.join('; ')}`;
 
   return Response.json(
     { message: 'Logged out' },

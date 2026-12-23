@@ -1,6 +1,6 @@
 import { sealData, unsealData } from 'iron-session';
 import { sha256HMAC, constantTimeCompare } from './auth';
-import { redis, KEYS, LOGIN_ATTEMPT_TTL_SECONDS, RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_SECONDS } from './redis';
+import { redis, KEYS, LOGIN_ATTEMPT_TTL_SECONDS, RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_SECONDS, SESSION_TTL_SECONDS } from './redis';
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
 const SESSION_DURATION_HOURS = parseInt(process.env.SESSION_DURATION_HOURS || '168', 10);
@@ -17,10 +17,20 @@ export async function sealSession(session: Record<string, unknown>): Promise<str
 
 export async function unsealSession(token: string): Promise<Record<string, unknown> | null> {
   try {
-    return await unsealData(token, { password: SESSION_SECRET, ttl: SESSION_DURATION_HOURS * 60 * 60 });
+    const session = await unsealData(token, { password: SESSION_SECRET, ttl: SESSION_DURATION_HOURS * 60 * 60 });
+    if (!session || !session.authenticated) return null;
+    const userId = session.userId as string;
+    if (!userId) return null;
+    const exists = await redis.exists(KEYS.SESSION(userId));
+    if (exists !== 1) return null;
+    return session;
   } catch {
     return null;
   }
+}
+
+export async function storeSession(sessionId: string, sessionData: Record<string, unknown>): Promise<void> {
+  await redis.set(KEYS.SESSION(sessionId), sessionData, { ex: SESSION_TTL_SECONDS });
 }
 
 export function verifyPassword(password: string): boolean {

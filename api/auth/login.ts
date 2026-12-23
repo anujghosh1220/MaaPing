@@ -1,5 +1,5 @@
 import { generateSessionId } from '../_lib/auth';
-import { isValidAdmin, getClientIp, checkLoginRateLimit, recordLoginFailure, sealSession } from '../_lib/session';
+import { isValidAdmin, getClientIp, checkLoginRateLimit, recordLoginFailure, sealSession, storeSession } from '../_lib/session';
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') {
@@ -38,16 +38,20 @@ export default async function handler(req: Request): Promise<Response> {
     };
 
     const sealed = await sealSession(sessionData);
+    await storeSession(sessionId, sessionData);
     const maxAge = parseInt(process.env.SESSION_DURATION_HOURS || '168', 10) * 60 * 60;
     const isProd = process.env.NODE_ENV === 'production';
-
-    const cookie = `maaping_session=${sealed}; HttpOnly; ${isProd ? 'Secure;' : ''} SameSite=Strict; Path=/; Max-Age=${maxAge}`;
+    const cookieParts = ['HttpOnly'];
+    if (isProd) cookieParts.push('Secure');
+    cookieParts.push('SameSite=Strict', 'Path=/', `Max-Age=${maxAge}`);
+    const cookie = `maaping_session=${sealed}; ${cookieParts.join('; ')}`;
 
     return Response.json(
       { message: 'Login successful' },
       { headers: { 'Set-Cookie': cookie } }
     );
-  } catch {
+  } catch (err) {
+    console.error('Login error:', err);
     return Response.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
