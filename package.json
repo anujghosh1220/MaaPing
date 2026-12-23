@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "tsx --env-file .env.local api-server.ts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
@@ -42,6 +43,7 @@
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.1.2",
+    "tsx": "^4.23.16",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }

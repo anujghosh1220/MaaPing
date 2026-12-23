@@ -1,4 +1,4 @@
-import { seal, unseal } from 'iron-session';
+import { sealData, unsealData } from 'iron-session';
 import { sha256HMAC, constantTimeCompare } from './auth';
 import { redis, KEYS, LOGIN_ATTEMPT_TTL_SECONDS, RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_SECONDS } from './redis';
 
@@ -11,19 +11,13 @@ if (!SESSION_SECRET || !ADMIN_USERNAME || !ADMIN_PASSWORD) {
   throw new Error('Missing SESSION_SECRET, ADMIN_USERNAME, or ADMIN_PASSWORD');
 }
 
-const SESSION_OPTIONS = {
-  password: SESSION_SECRET,
-  ttl: SESSION_DURATION_HOURS * 60 * 60,
-  cookieName: 'maaping_session',
-};
-
 export async function sealSession(session: Record<string, unknown>): Promise<string> {
-  return await seal(session, SESSION_OPTIONS as Parameters<typeof seal>[1]);
+  return await sealData(session, { password: SESSION_SECRET, ttl: SESSION_DURATION_HOURS * 60 * 60 });
 }
 
 export async function unsealSession(token: string): Promise<Record<string, unknown> | null> {
   try {
-    return await unseal(token, SESSION_OPTIONS as Parameters<typeof unseal>[1]);
+    return await unsealData(token, { password: SESSION_SECRET, ttl: SESSION_DURATION_HOURS * 60 * 60 });
   } catch {
     return null;
   }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { redis, KEYS, MAX_ALERTS, DUPLICATE_WINDOW_MS, utcNow } from '../_lib/redis';
-import { constantTimeCompare, generateSessionId } from '../_lib/auth';
+import { redis, KEYS, MAX_ALERTS, DUPLICATE_WINDOW_MS } from './_lib/redis';
+import { constantTimeCompare, generateSessionId, utcNow } from './_lib/auth';
 
 const MOM_ACCESS_TOKEN = process.env.MOM_ACCESS_TOKEN;
 
@@ -147,7 +147,7 @@ async function handleGetHistory(req: Request): Promise<Response> {
       return Response.json({ error: 'Unauthorized: no session token' }, { status: 401 });
     }
 
-    const { unsealSession } = await import('../_lib/session');
+    const { unsealSession } = await import('./_lib/session');
     const session = await unsealSession(sessionToken);
 
     if (!session || !session.authenticated) {

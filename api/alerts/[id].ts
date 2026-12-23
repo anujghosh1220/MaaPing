@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { redis, KEYS, utcNow } from '../_lib/redis';
-import { isValidTransition, getTimestampFields } from '../_lib/auth';
+import { redis, KEYS } from '../_lib/redis';
+import { isValidTransition, getTimestampFields, utcNow } from '../_lib/auth';
 import { unsealSession } from '../_lib/session';
 
 const RESPONSE_TYPES = ['ACKNOWLEDGE', "I'M_COMING", 'CALLING_YOU_NOW', "I'VE_SEEN_THIS"] as const;

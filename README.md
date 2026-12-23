@@ -125,10 +125,21 @@ SESSION_SECRET=a_long_random_secret_string_at_least_32_characters
 
 ### 4. Local Development
 
+Two terminals are required — one for the API server and one for the Vite frontend:
+
 ```bash
 npm install
 cp .env.example .env.local
 # Edit .env.local with your credentials
+```
+
+**Terminal 1 — API server (port 3000):**
+```bash
+npm run dev:api
+```
+
+**Terminal 2 — Frontend (port 5173):**
+```bash
 npm run dev
 ```
 
